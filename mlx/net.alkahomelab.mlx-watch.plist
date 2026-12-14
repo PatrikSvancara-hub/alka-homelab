@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Comment</key>
+	<string>Read-only gateway watchdog. Alerts are written to ~/Library/Logs/alka-homelab/mlx-watch-alerts.log.</string>
+	<key>Label</key>
+	<string>net.alkahomelab.mlx-watch</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>${CHECKOUT}/.venv/bin/python</string>
+		<string>${CHECKOUT}/mlx/mlx-watch.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>${HOME}/Library/Logs/alka-homelab/mlx-watch.log</string>
+	<key>StandardOutPath</key>
+	<string>${HOME}/Library/Logs/alka-homelab/mlx-watch.log</string>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>Umask</key>
+	<integer>63</integer>
+</dict>
+</plist>

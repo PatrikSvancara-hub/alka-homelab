@@ -1,0 +1,183 @@
+{
+  "schema_version": 3,
+  "host": "127.0.0.1",
+  "port": 1235,
+  "backend_host": "127.0.0.1",
+  "backend_port": 11234,
+  "backend_binary": "~/opt/mlx-serve/v26.12.1/mlx-serve",
+  "model_dir": "~/models/hf/registered",
+  "backend_log": "~/Library/Logs/alka-homelab/mlx-serve.log",
+  "max_waiting": 8,
+  "queue_timeout_s": 1800,
+  "load_timeout_s": 600,
+  "request_timeout_s": 7200,
+  "max_body_bytes": 50331648,
+  "max_response_bytes": 67108864,
+  "body_timeout_s": 120,
+  "idle_evict_s": null,
+  "api_keys": {
+    "enabled": true,
+    "store": "mlx/keys.json"
+  },
+  "gpu_wired_limit_mb": 122880,
+  "backend_start_timeout_s": 60,
+  "backend_stop_timeout_s": 15,
+  "backend_kill_timeout_s": 5,
+  "backend_health_timeout_s": 2,
+  "backend_health_probe_interval_s": 30,
+  "backend_restart_limit": 3,
+  "backend_restart_window_s": 600,
+  "graceful_shutdown_s": 90,
+  "maintenance_stop_budget_s": 120,
+  "engine": {
+    "kind": "ddalcu-mlx-serve",
+    "contract": "legacy",
+    "binary": "~/opt/mlx-serve/v26.12.1/mlx-serve",
+    "manifest": "~/opt/mlx-serve/v26.12.1/.mlx-gateway-engine.json",
+    "required_capabilities": [],
+    "env_passthrough": ["MLX_API_KEY", "MLX_EXPECTED_ADMIN_HEADER"]
+  },
+  "memory_policy": {
+    "wired_limit_mib": 122880,
+    "wired_safety_margin_mib": 1024,
+    "engine_budget_mib": 121856,
+    "require_engine_load_plan": false
+  },
+  "backend_runtime": {
+    "context_size": 716800,
+    "max_concurrent": 1,
+    "max_resident_models": 1,
+    "max_resident_mem_gb": 119,
+    "kv_quant": "off",
+    "disable_decode_attn_quant": true,
+    "stall_timeout_s": 1800,
+    "prefill_chunk_tokens": 4096,
+    "prefix_cache_mem_gb": 40,
+    "prefix_cache_disk_gb": 500,
+    "log_level": "info",
+    "disable_backend_log_file": true,
+    "metrics": true
+  },
+  "models": {
+    "Qwen_3_8_Flash_Next": {
+      "backend_id": "ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw",
+      "path": "~/models/hf/registered/ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw",
+      "hf_id": "ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw",
+      "revision": "a0e89db090a3e4b2e8ea2118fe9d0324d3854aca",
+      "context": 262144,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "Qwen_Image_21_Turbo": {
+      "backend_id": "ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit",
+      "path": "~/models/hf/registered/ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit",
+      "hf_id": "ddalcu/Qwen-Image-2.1-Turbo-MLX-Serve-8bit",
+      "revision": "214ca346520a59597b89bd77408afa49d526bde5",
+      "context": 131072,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "Muse_Glimmer_30B": {
+      "backend_id": "ddalcu/Muse-Glimmer-30B-MLX-Serve-8bit",
+      "path": "~/models/hf/registered/ddalcu/Muse-Glimmer-30B-MLX-Serve-8bit",
+      "hf_id": "ddalcu/Muse-Glimmer-30B-MLX-Serve-8bit",
+      "revision": "5a2fc3f2b1ceec002894a6e80976ed09c3364ede",
+      "context": 131072,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "LTX_2_5": {
+      "backend_id": "ddalcu/LTX-2.5-MLX-Serve-8bit",
+      "path": "~/models/hf/registered/ddalcu/LTX-2.5-MLX-Serve-8bit",
+      "hf_id": "ddalcu/LTX-2.5-MLX-Serve-8bit",
+      "revision": "1f421f1b0815bad927f318f1cc70623fb7d2ed0c",
+      "context": 131072,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "Krea_2_Turbo": {
+      "backend_id": "ddalcu/Krea-2-Turbo-MLX-Serve-mixed-4-8",
+      "path": "~/models/hf/registered/ddalcu/Krea-2-Turbo-MLX-Serve-mixed-4-8",
+      "hf_id": "ddalcu/Krea-2-Turbo-MLX-Serve-mixed-4-8",
+      "revision": "db7840abe3c7f7c5c5ef4de049f334d16852d19f",
+      "context": 131072,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "Qwembedder_3": {
+      "backend_id": "mlx-community/Qwen3-Embedding-8B-mxfp8",
+      "path": "~/models/hf/registered/mlx-community/Qwen3-Embedding-8B-mxfp8",
+      "hf_id": "mlx-community/Qwen3-Embedding-8B-mxfp8",
+      "revision": "51c773b7464b630a6c67b4f75dbd796b658d6236",
+      "context": 40960,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "Qwen4_35B_A3B": {
+      "backend_id": "ddalcu/Qwen4-35B-A3B-MLX-Serve-8bit",
+      "path": "~/models/hf/registered/ddalcu/Qwen4-35B-A3B-MLX-Serve-8bit",
+      "hf_id": "ddalcu/Qwen4-35B-A3B-MLX-Serve-8bit",
+      "revision": "c52b29abfbdc0d25185529f6d19aa3808c6ea69e",
+      "context": 716800,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    },
+    "Inkling_2_Mini": {
+      "backend_id": "ddalcu/Inkling-2-Mini-MLX-8bit",
+      "path": "~/models/hf/registered/ddalcu/Inkling-2-Mini-MLX-8bit",
+      "hf_id": "ddalcu/Inkling-2-Mini-MLX-8bit",
+      "revision": "758d9d7e04a7fd22fb8916b6a9d08c8786ec5e9c",
+      "context": 716800,
+      "load_policy": {
+        "embedded_ple": "forbidden",
+        "resident_fallback": "allowed",
+        "mtp": "auto",
+        "external_drafter": "allowed",
+        "vision": "auto",
+        "manifest_schema_min": 1
+      }
+    }
+  }
+}

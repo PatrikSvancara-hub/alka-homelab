@@ -1,0 +1,16 @@
+dist/
+node_modules/
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+logs/
+.github/
+package-lock.json
+uv.lock
+.env
+.env.prod
+.env.*
+*.pem

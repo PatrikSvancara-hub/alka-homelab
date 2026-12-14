@@ -1,0 +1,15 @@
+# The native mlx-serve backend appends stdout and stderr to the file set
+# by backend_log in mlx.json. At INFO level it can reach about 250 MB in two weeks.
+# Rotate at 100 MB and keep up to 12 rotations with a 60-day age limit.
+# The backend keeps the file open. copytruncate rotates it without
+# restarting inference; writes between the copy and truncation can be lost.
+"${HOME}/Library/Logs/alka-homelab/mlx-serve.log" {
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    maxage 60
+    rotate 12
+    size 100M
+}

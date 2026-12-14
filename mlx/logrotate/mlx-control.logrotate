@@ -1,0 +1,14 @@
+# mlx-start.sh writes one audit record per control-plane action.
+# Each write opens and closes the file, so logrotate can rename it and
+# create a new owner-only log without using copytruncate.
+# The 10 MB threshold limits growth; keep up to 12 rotations with a 60-day age limit.
+"${HOME}/Library/Logs/alka-homelab/control-plane-audit.log" {
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 600 ${OPERATOR} staff
+    maxage 60
+    rotate 12
+    size 10M
+}

@@ -1,0 +1,152 @@
+{
+	admin off
+	order rate_limit before basic_auth
+	log {
+		output stdout
+		format filter {
+			wrap console
+			fields {
+				request>headers delete
+			}
+		}
+		level INFO
+	}
+	servers {
+		trusted_proxies static 172.16.0.0/12
+		client_ip_headers Cf-Connecting-Ip
+		timeouts {
+			read_header 15s
+		}
+	}
+}
+
+:80 {
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+			}
+		}
+	}
+	log_skip /_app/*
+	log_skip /static/*
+
+	encode zstd gzip {
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type image/svg+xml*
+			header Content-Type application/manifest+json*
+		}
+		minimum_length 1024
+	}
+
+	header {
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		Permissions-Policy "geolocation=(), camera=(), microphone=(self), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: ws: wss: https:; frame-ancestors 'self'"
+		-Server
+		-X-Powered-By
+		-Via
+	}
+
+	rate_limit {
+		zone signin_brute {
+			match {
+				method POST
+				path /api/v1/auths/signin
+				header Cf-Connecting-Ip *
+			}
+			key {client_ip}
+			events 60
+			window 1m
+		}
+		zone mcp_flood {
+			match {
+				header Cf-Connecting-Ip *
+				path /api/v1/mcp
+				path /api/v1/mcp/search
+			}
+			key {client_ip}
+			events 180
+			window 1m
+		}
+		zone llm_flood {
+			match {
+				header Cf-Connecting-Ip *
+				path /llm/mlx/v1/*
+			}
+			key {client_ip}
+			events 180
+			window 1m
+		}
+	}
+
+	request_header X-Forwarded-For {client_ip}
+
+	@public_ip {
+		not remote_ip 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1
+	}
+	handle @public_ip {
+		respond "Forbidden" 403
+	}
+
+	@blocked_on_tunnel {
+		header Cf-Connecting-Ip *
+		path /api/v1/auths/signup /api/v1/auths/ldap
+	}
+	handle @blocked_on_tunnel {
+		respond "Not Found" 404
+	}
+
+	@mlx_v1 {
+		path /llm/mlx/v1/*
+	}
+	handle @mlx_v1 {
+		reverse_proxy http://host.docker.internal:18080
+	}
+	@mlx_other {
+		path /llm/mlx/*
+	}
+	handle @mlx_other {
+		respond "Not Found" 404
+	}
+
+	@fastapi_deactivated {
+		path /v1/* /api/v1/translate/* /v2/cli/*
+	}
+	handle @fastapi_deactivated {
+		respond "Not Found" 404
+	}
+
+	@mcp_authorized {
+		path /api/v1/mcp
+		path /api/v1/mcp/search
+		header X-Homelab "{$HOMELAB_HEADER_VALUE}"
+	}
+	handle @mcp_authorized {
+		reverse_proxy fastapi:8000 {
+			flush_interval -1
+		}
+	}
+	@mcp_paths {
+		path /api/v1/mcp
+		path /api/v1/mcp/search
+	}
+	handle @mcp_paths {
+		respond "Unauthorized" 401
+	}
+
+	handle {
+		reverse_proxy open-webui:8080 {
+			flush_interval -1
+		}
+	}
+}

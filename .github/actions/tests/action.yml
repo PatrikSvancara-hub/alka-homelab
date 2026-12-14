@@ -1,0 +1,21 @@
+name: Tests
+description: Install dependencies, run ruff lint + format check, then pytest
+
+runs:
+  using: composite
+  steps:
+    - name: Install dependencies
+      shell: bash
+      run: uv sync --frozen
+
+    - name: Lint (ruff)
+      shell: bash
+      run: uv run ruff check src/
+
+    - name: Format (ruff)
+      shell: bash
+      run: uv run ruff format --check src/ tests/
+
+    - name: Tests (pytest)
+      shell: bash
+      run: uv run pytest -v

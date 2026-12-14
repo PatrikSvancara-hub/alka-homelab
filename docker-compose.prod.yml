@@ -1,0 +1,26 @@
+# The outbound tunnel uses the stack network to reach Caddy by service name.
+# QUIC is selected for connection stability.
+
+services:
+  cloudflared:
+    # Pin the connector version for repeatable deployments.
+    image: cloudflare/cloudflared:2026.10.3
+    container_name: alka-homelab-cloudflared
+    restart: unless-stopped
+    networks:
+      - stack
+    command: tunnel --no-autoupdate --protocol quic run --token ${CF_TUNNEL_TOKEN:?CF_TUNNEL_TOKEN is not set in .env.prod}
+    environment:
+      # Environment fallback for the tunnel token.
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN}
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+networks:
+  # Start the main stack first to create this network.
+  stack:
+    external: true
+    name: ${ALKA_STACK_NETWORK_NAME:-alka-homelab_default}

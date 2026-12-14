@@ -1,0 +1,49 @@
+# Bearer scans the repository root in full and diff modes.
+services:
+  bearer-full:
+    image: bearer/bearer:latest
+    working_dir: /repo
+    volumes:
+      - ..:/repo
+    entrypoint: ""
+    environment:
+      BEARER_OUTPUT_DIR: '/repo/bearer/out'
+      BEARER_SCANNER: 'sast,secrets'
+      BEARER_CONFIG: 'bearer/config/bearer.yml'
+    command:
+      - /bin/sh
+      - -lc
+      - |
+        set -e
+        mkdir -p "$${BEARER_OUTPUT_DIR}"
+
+        exec bearer scan \
+          --config-file "$${BEARER_CONFIG}" \
+          --scanner "$${BEARER_SCANNER}" \
+          --output "$${BEARER_OUTPUT_DIR}/security-scan.html" \
+          .
+
+  bearer-diff:
+    image: bearer/bearer:latest
+    working_dir: /repo
+    volumes:
+      - ..:/repo
+    environment:
+      BEARER_OUTPUT_DIR: '/repo/bearer/out'
+      BEARER_SCANNER: 'sast,secrets'
+      BEARER_CONFIG: 'bearer/config/bearer.yml'
+      BEARER_DIFF_BASE_BRANCH: "${BEARER_DIFF_BASE_BRANCH:-main}"
+    entrypoint: ""
+    command:
+      - /bin/sh
+      - -lc
+      - |
+        set -e
+        mkdir -p "$${BEARER_OUTPUT_DIR}"
+
+        exec bearer scan \
+          --diff \
+          --config-file "$${BEARER_CONFIG}" \
+          --scanner "$${BEARER_SCANNER}" \
+          --output "$${BEARER_OUTPUT_DIR}/security-scan-diff.html" \
+          .

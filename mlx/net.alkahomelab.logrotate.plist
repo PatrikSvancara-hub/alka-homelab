@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Comment</key>
+	<string>Rotuje mlx-serve.log + mlx-gateway.log + mlx-gateway-control.log + logrotate.log cez brew logrotate (copytruncate, 100MB/10MB prah, 12 rotacii, gzip, 60d). K11: StartInterval 3600 (hodinova kontrola size-prahov) — denne bolo rzredu pre 100M bursty.</string>
+	<key>Label</key>
+	<string>net.alkahomelab.logrotate</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/sbin/logrotate</string>
+		<string>-s</string>
+		<string>${HOME}/.local/state/logrotate/status</string>
+		<string>${LOGROTATE_CONFIG_DIR}/mlx-serve.logrotate</string>
+		<string>${LOGROTATE_CONFIG_DIR}/mlx-gateway.logrotate</string>
+		<string>${LOGROTATE_CONFIG_DIR}/mlx-logrotate.logrotate</string>
+		<string>${LOGROTATE_CONFIG_DIR}/mlx-control.logrotate</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>${HOME}/Library/Logs/alka-homelab/logrotate.log</string>
+	<key>StandardOutPath</key>
+	<string>${HOME}/Library/Logs/alka-homelab/logrotate.log</string>
+	<key>StartInterval</key>
+	<integer>3600</integer>
+</dict>
+</plist>

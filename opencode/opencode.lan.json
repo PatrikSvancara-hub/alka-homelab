@@ -1,0 +1,322 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "formatter": true,
+  "update": "disable",
+  "share": "manual",
+  "model": "alka-mlx/Inkling 2 Mini",
+  "experimental": {
+    "todo": true,
+    "location_idle_timeout": "4 hours"
+  },
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    { "action": "alka-web-search_web_search", "resource": "*", "effect": "allow" },
+    { "action": "alka_owu_list_collections", "resource": "*", "effect": "allow" },
+    { "action": "alka_owu_read_knowledge", "resource": "*", "effect": "allow" },
+    { "action": "alka_owu_list_prompts", "resource": "*", "effect": "allow" },
+    { "action": "alka_owu_get_prompt", "resource": "*", "effect": "allow" },
+    { "action": "alka_owu_list_skills", "resource": "*", "effect": "allow" },
+    { "action": "alka_owu_get_skill", "resource": "*", "effect": "allow" },
+    { "action": "alka_create_project", "resource": "*", "effect": "allow" },
+    { "action": "alka_create_task", "resource": "*", "effect": "allow" },
+    { "action": "alka_mark_task_done", "resource": "*", "effect": "allow" },
+    { "action": "alka_list_projects", "resource": "*", "effect": "allow" },
+    { "action": "alka_list_open_tasks", "resource": "*", "effect": "allow" },
+    { "action": "alka_get_open_task_detail", "resource": "*", "effect": "allow" },
+    { "action": "alka_list_project_tasks", "resource": "*", "effect": "allow" },
+    { "action": "alka_close_project", "resource": "*", "effect": "allow" },
+    { "action": "alka_get_project_context", "resource": "*", "effect": "allow" },
+    { "action": "alka_get_task_context", "resource": "*", "effect": "allow" },
+    { "action": "alka_record_work_event", "resource": "*", "effect": "allow" },
+    { "action": "alka_list_related_events", "resource": "*", "effect": "allow" },
+    { "action": "alka_add_task_dependency", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "deny" }
+  ],
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "alka-mlx", "effect": "allow" }
+  ],
+  "providers": {
+    "alka-mlx": {
+      "name": "Alka-Homelab (MLX)",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "http://<LAN_HOSTNAME>/llm/mlx/v1",
+        "timeout": 7200000,
+        "headerTimeout": 600000,
+        "chunkTimeout": 600000,
+        "textVerbosity": "medium"
+      },
+      "headers": {
+        "Authorization": "Bearer {env:MLX_API_KEY}"
+      },
+      "body": {
+        "suppress_cjk": true
+      },
+      "models": {
+        "Qwen 4 35B": {
+          "modelID": "Qwen4_35B_A3B",
+          "name": "Qwen4 35B A3B",
+          "disabled": false,
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "settings": { "reasoningEffort": "none" },
+          "body": {
+            "temperature": 1, "top_p": 0.95, "top_k": 20, "min_p": 0,
+            "presence_penalty": 0, "repetition_penalty": 1, "max_tokens": 131072
+          },
+          "limit": { "context": 716800, "input": 585728, "output": 131072 },
+          "variants": [
+            { "id": "low", "settings": { "reasoningEffort": "low" }, "body": { "reasoning_budget_tokens": 3072 } },
+            { "id": "high", "settings": { "reasoningEffort": "high" }, "body": { "reasoning_budget_tokens": 12288 } },
+            { "id": "xHigh", "settings": { "reasoningEffort": "xhigh" } }
+          ]
+        },
+        "Inkling 2 Mini": {
+          "modelID": "Inkling_2_Mini",
+          "name": "Inkling 2 Mini",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "settings": {
+            "reasoningEffort": "xhigh"
+          },
+          "body": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0,
+            "presence_penalty": 0,
+            "repetition_penalty": 1,
+            "max_tokens": 131072
+          },
+          "limit": {
+            "context": 716800,
+            "input": 585728,
+            "output": 131072
+          },
+          "variants": [
+            {
+              "id": "xHigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "alka": {
+        "type": "remote",
+        "url": "http://alka-stack.local/api/v1/mcp",
+        "pool": true,
+        "headers": {
+          "Authorization": "Bearer {env:ALKA_API_KEY}",
+          "X-Homelab": "{env:HOMELAB_HEADER_VALUE}"
+        },
+        "disabled": false,
+        "timeout": {
+          "startup": 600000,
+          "catalog": 600000,
+          "execution": 600000
+        }
+      },
+      "alka-web-search": {
+        "type": "remote",
+        "url": "http://alka-stack.local/api/v1/mcp/search",
+        "pool": true,
+        "headers": {
+          "Authorization": "Bearer {env:ALKA_API_KEY}",
+          "X-Homelab": "{env:HOMELAB_HEADER_VALUE}"
+        },
+        "disabled": false,
+        "timeout": {
+          "startup": 600000,
+          "catalog": 600000,
+          "execution": 600000
+        }
+      }
+    }
+  },
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 19000
+    },
+    "buffer": 1024,
+    "background": false
+  },
+  "agents": {
+    "build": {
+      "mode": "primary",
+      "model": "alka-mlx/Inkling 2 Mini",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "qwen-high-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "qwen-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "inkling-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-terra-middle-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-sol-xhigh-sub", "effect": "allow" }
+      ]
+    },
+    "plan": {
+      "mode": "primary",
+      "model": "alka-mlx/Inkling 2 Mini",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "qwen-high-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "qwen-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "inkling-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-terra-middle-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-sol-xhigh-sub", "effect": "allow" }
+      ]
+    },
+    "Coding": {
+      "mode": "primary",
+      "model": "alka-mlx/Inkling 2 Mini",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "alka_owu_list_collections", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_read_knowledge", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_prompts", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_prompt", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_tools", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_tool", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_skills", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_skill", "resource": "*", "effect": "deny" },
+        { "action": "alka_create_project", "resource": "*", "effect": "deny" },
+        { "action": "alka_create_task", "resource": "*", "effect": "deny" },
+        { "action": "alka_mark_task_done", "resource": "*", "effect": "deny" },
+        { "action": "alka_close_project", "resource": "*", "effect": "deny" },
+        { "action": "alka_record_work_event", "resource": "*", "effect": "deny" },
+        { "action": "alka_add_task_dependency", "resource": "*", "effect": "deny" },
+        { "action": "alka-web-search_web_search", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "qwen-high-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "qwen-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "inkling-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-terra-middle-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-sol-xhigh-sub", "effect": "allow" }
+      ]
+    },
+    "pentest": {
+      "mode": "primary",
+      "model": "alka-mlx/Qwen 4 35B#xHigh",
+      "system": "{file:./prompts/PENETRATION.md}",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "qwen-high-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "qwen-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "inkling-xhigh-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-terra-middle-sub", "effect": "allow" },
+        { "action": "subagent", "resource": "gpt-sol-xhigh-sub", "effect": "allow" }
+      ]
+    },
+    "inkling-xhigh-sub": {
+      "mode": "subagent",
+      "description": "Local Inkling 2 Mini sub-agent in xHigh reasoning mode. Use for bounded independent analysis, difficult diagnosis, architecture review, verification, or a concrete file change explicitly delegated by the primary. Edits require OpenCode approval; use shell for diagnostics, not file writes. Provide objective, scope, constraints, evidence, and acceptance criteria.",
+      "model": "alka-mlx/Inkling 2 Mini#xHigh",
+      "system": "{file:./prompts/SUB_AGENT.md}",
+      "permissions": [
+        { "action": "alka_*", "resource": "*", "effect": "deny" },
+        { "action": "alka-web-search_web_search", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "qwen-high-sub": {
+      "mode": "subagent",
+      "description": "Local Qwen 4 35B sub-agent in high reasoning mode. Use for bounded repository analysis, call-chain or dependency tracing, routine diagnosis, planning, code review, verification, or a concrete file change explicitly delegated by the primary. Prefer this for well-scoped work where the architecture and main decision are already clear. Edits require OpenCode approval; analysis remains read-only. Bash is for diagnostics, not file writes. Provide objective, scope, constraints, and acceptance criteria.",
+      "model": "alka-mlx/Qwen 4 35B#high",
+      "system": "{file:./prompts/SUB_AGENT.md}",
+      "permissions": [
+        { "action": "alka_*", "resource": "*", "effect": "deny" },
+        { "action": "alka-web-search_web_search", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "alka-web-search_web_search", "resource": "*", "effect": "allow" },
+        { "action": "alka_owu_list_collections", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_read_knowledge", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_prompts", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_prompt", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_tools", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_tool", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_skills", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_skill", "resource": "*", "effect": "deny" },
+        { "action": "alka_create_project", "resource": "*", "effect": "deny" },
+        { "action": "alka_create_task", "resource": "*", "effect": "deny" },
+        { "action": "alka_mark_task_done", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_projects", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_open_tasks", "resource": "*", "effect": "deny" },
+        { "action": "alka_get_open_task_detail", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_project_tasks", "resource": "*", "effect": "deny" },
+        { "action": "alka_close_project", "resource": "*", "effect": "deny" },
+        { "action": "alka_get_project_context", "resource": "*", "effect": "deny" },
+        { "action": "alka_get_task_context", "resource": "*", "effect": "deny" },
+        { "action": "alka_record_work_event", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_related_events", "resource": "*", "effect": "deny" },
+        { "action": "alka_add_task_dependency", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "qwen-xhigh-sub": {
+      "mode": "subagent",
+      "description": "Local Qwen 4 35B sub-agent in xHigh reasoning mode. Use for bounded high-complexity reasoning: unresolved root cause, cross-cutting architecture, competing implementation strategies, concurrency, security, persistence or migration risks, difficult invariants, high-impact review, or a concrete complex file change explicitly delegated by the primary. Prefer this when a wrong decision would invalidate later implementation. Edits require OpenCode approval; analysis remains read-only. Bash is for diagnostics, not file writes. Provide objective, scope, constraints, evidence, and acceptance criteria.",
+      "model": "alka-mlx/Qwen 4 35B#xHigh",
+      "system": "{file:./prompts/SUB_AGENT.md}",
+      "permissions": [
+        { "action": "alka_*", "resource": "*", "effect": "deny" },
+        { "action": "alka-web-search_web_search", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "alka-web-search_web_search", "resource": "*", "effect": "allow" },
+        { "action": "alka_owu_list_collections", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_read_knowledge", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_prompts", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_prompt", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_tools", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_tool", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_list_skills", "resource": "*", "effect": "deny" },
+        { "action": "alka_owu_get_skill", "resource": "*", "effect": "deny" },
+        { "action": "alka_create_project", "resource": "*", "effect": "deny" },
+        { "action": "alka_create_task", "resource": "*", "effect": "deny" },
+        { "action": "alka_mark_task_done", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_projects", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_open_tasks", "resource": "*", "effect": "deny" },
+        { "action": "alka_get_open_task_detail", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_project_tasks", "resource": "*", "effect": "deny" },
+        { "action": "alka_close_project", "resource": "*", "effect": "deny" },
+        { "action": "alka_get_project_context", "resource": "*", "effect": "deny" },
+        { "action": "alka_get_task_context", "resource": "*", "effect": "deny" },
+        { "action": "alka_record_work_event", "resource": "*", "effect": "deny" },
+        { "action": "alka_list_related_events", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "title": {
+      "model": "alka-mlx/Qwen 4 35B"
+    }
+  },
+  "instructions": [
+    "AGENTS.md"
+  ]
+}

@@ -1,0 +1,15 @@
+# launchd appends gateway stdout and stderr to this file.
+# The gateway logs lifecycle events, HTTP 503 responses, and model switches.
+# Rotate at 100 MB and keep up to 12 rotations with a 60-day age limit.
+# launchd keeps the file open. copytruncate rotates it without restarting
+# the gateway; writes between the copy and truncation can be lost.
+"${HOME}/Library/Logs/alka-homelab/mlx-gateway.log" {
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    maxage 60
+    rotate 12
+    size 100M
+}

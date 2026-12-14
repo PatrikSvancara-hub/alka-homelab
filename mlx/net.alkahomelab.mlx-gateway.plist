@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>net.alkahomelab.mlx-gateway</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${CHECKOUT}/.venv/bin/python</string>
+    <string>-m</string><string>uvicorn</string>
+    <string>mlx_gateway.app:create_app</string>
+    <string>--factory</string>
+    <string>--host</string><string>127.0.0.1</string>
+    <string>--port</string><string>1235</string>
+    <string>--workers</string><string>1</string>
+    <string>--no-access-log</string>
+    <string>--no-proxy-headers</string>
+    <string>--timeout-graceful-shutdown</string><string>90</string>
+  </array>
+  <key>WorkingDirectory</key><string>${CHECKOUT}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONPATH</key><string>${CHECKOUT}/mlx:${CHECKOUT}</string>
+    <key>MLX_GATEWAY_CONFIG</key><string>${CHECKOUT}/mlx/mlx.json</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>${HOME}/Library/Logs/alka-homelab/mlx-gateway.log</string>
+  <key>StandardErrorPath</key><string>${HOME}/Library/Logs/alka-homelab/mlx-gateway.log</string>
+</dict>
+</plist>

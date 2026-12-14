@@ -1,0 +1,23 @@
+# Mac Caddy connects the stack to local MLX and serves voice routes on the LAN.
+
+services:
+  caddy-mlx:
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
+    image: ${MLX_CADDY_IMAGE:-alka-homelab/caddy:rate-limit}
+    platform: linux/arm64
+    container_name: alka-homelab-caddy-mlx
+    ports:
+      - "80:80"
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./caddy/Caddyfile.ai:/etc/caddy/Caddyfile:ro
+    # Keep native host resolution; host-gateway does not reach the Mac in Lima.
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+        compress: "true"

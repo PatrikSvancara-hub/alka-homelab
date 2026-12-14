@@ -1,0 +1,270 @@
+# On WSL2, host.docker.internal reaches the stack host; inference runs on the Mac.
+
+services:
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      # Keep direct FastAPI access local; LAN clients use Caddy.
+      - "127.0.0.1:8000:8000"
+    env_file: .env
+    # NET_ADMIN is required to load the container's egress filter.
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - EGRESS_FILTER_ENABLED=${EGRESS_FILTER_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+    volumes:
+      - ./src:/app/src
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+        compress: "true"
+
+  open-webui:
+    # Keep the image pinned because startup patches depend on the upstream version.
+    image: ghcr.io/open-webui/open-webui:0.11.4
+    container_name: open-webui
+    ports:
+      # Keep debugging local; LAN clients use Caddy.
+      - "127.0.0.1:3000:8080"
+    environment:
+      # Use the OpenAI-compatible MLX API for chat.
+      - ENABLE_OLLAMA_API=false
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-homelab}
+      - VECTOR_DB=pgvector
+      - PGVECTOR_DB_URL=postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-homelab}
+      # Saved embedding settings override these defaults; reindex after changing models.
+      - RAG_EMBEDDING_ENGINE=openai
+      - RAG_EMBEDDING_MODEL=Qwembedder_3
+      - RAG_OPENAI_API_BASE_URL=http://host.docker.internal:18080/llm/mlx/v1
+      - RAG_OPENAI_API_KEY=${OWU_RAG_MLX_API_KEY:?OWU_RAG_MLX_API_KEY is not set in .env}
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?WEBUI_SECRET_KEY is not set in .env}
+      # Default to the stack's LAN URL; saved settings take precedence.
+      - WEBUI_URL=${WEBUI_URL:-http://${STACK_HOSTNAME:-alka-stack.local}}
+      - CORS_ALLOW_ORIGIN=${CORS_ALLOW_ORIGIN:-http://${LAN_HOSTNAME:-alka-homelab.local}}
+      - WEBUI_AUTH=true
+      - ENABLE_SIGNUP=false
+      - DEFAULT_USER_ROLE=user
+      # Enable per-user API keys for external clients.
+      - ENABLE_API_KEY=true
+      - ENABLE_API_KEYS=true
+      - ENABLE_API_KEY_ENDPOINT_RESTRICTIONS=false
+      - USER_PERMISSIONS_FEATURES_API_KEYS=true
+      - USER_PERMISSIONS_FEATURES_AUTOMATIONS=true
+      # Grant non-admin access only to the workspace sections listed here.
+      - USER_PERMISSIONS_WORKSPACE_SKILLS_ACCESS=true
+      - USER_PERMISSIONS_WORKSPACE_KNOWLEDGE_ACCESS=true
+      - USER_PERMISSIONS_WORKSPACE_PROMPTS_ACCESS=true
+      # Forward user identity for per-user access checks.
+      - ENABLE_FORWARD_USER_INFO_HEADERS=true
+      # Saved chat connections override these defaults; use a dedicated chat key.
+      - OPENAI_API_BASE_URLS=http://host.docker.internal:18080/llm/mlx/v1
+      - OPENAI_API_KEYS=${OWU_MLX_API_KEY:?OWU_MLX_API_KEY is not set in .env}
+      - 'OPENAI_API_CONFIGS={"0": {"enable": true}}'
+      # Saved model selections override this default.
+      - DEFAULT_MODELS=Inkling_2_Mini
+      # Allow long MLX requests.
+      - AIOHTTP_CLIENT_TIMEOUT=7200
+      # Use SearXNG for Open WebUI's built-in search.
+      - ENABLE_WEB_SEARCH=True
+      - WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>
+      - WEB_SEARCH_RESULT_COUNT=6
+      - WEB_SEARCH_CONCURRENT_REQUESTS=2
+      # Use search snippets to avoid queueing additional embedding requests.
+      - BYPASS_WEB_SEARCH_WEB_LOADER=True
+      - BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL=True
+      # Bound tool-call rounds in a chat response.
+      - CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS=12
+      # Exclude YouTube links returned by general search.
+      - WEB_SEARCH_DOMAIN_FILTER_LIST=!youtube.com,!www.youtube.com,!youtu.be
+      # Allow longer pages to be read; saved web settings take precedence.
+      - WEB_LOADER_MAX_CONTENT_LENGTH=500000
+      - WEB_FETCH_MAX_CONTENT_LENGTH=500000
+      # Manage updates through the pinned image.
+      - ENABLE_VERSION_UPDATE_CHECK=false
+      # Voice defaults use the Mac's LAN routes; saved settings take precedence.
+      - AUDIO_STT_ENGINE=openai
+      - AUDIO_STT_OPENAI_API_BASE_URL=http://${LAN_HOSTNAME:-alka-homelab.local}/stt/v1
+      - AUDIO_STT_OPENAI_API_KEY=${WHISPERKIT_API_KEY:-whisperkit-local}
+      - AUDIO_STT_MODEL=whisper-large-v3-turbo
+      - AUDIO_TTS_ENGINE=openai
+      - AUDIO_TTS_OPENAI_API_BASE_URL=http://${LAN_HOSTNAME:-alka-homelab.local}/tts/v1
+      - AUDIO_TTS_OPENAI_API_KEY=${PIPER_TTS_API_KEY:-piper-local}
+      - AUDIO_TTS_MODEL=tts-1
+      - AUDIO_TTS_VOICE=en_US-ryan-high
+      - WHISPER_MODEL=small
+      - WHISPER_MULTILINGUAL=true
+      - WHISPER_MODEL_AUTO_UPDATE=false
+      # Keep sign-in lockout state in Redis.
+      - REDIS_URL=redis://redis:6379/0
+      # Compact long chats before they reach the context limit.
+      - ENABLE_CONTEXT_COMPACTION=true
+      - CONTEXT_COMPACTION_TOKEN_THRESHOLD=108000
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Apply and verify integration patches before starting Open WebUI.
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        # Use a Redis-backed lockout for repeated sign-in failures.
+        sed -i 's|^from open_webui.utils.rate_limit import RateLimiter$|from open_webui.utils.rate_limit import RateLimiter\nfrom open_webui.utils.lockout_rate_limit import LockoutRateLimiter|' /app/backend/open_webui/routers/auths.py
+        sed -i 's|signin_rate_limiter = RateLimiter(limit=5 \* 3, window=60 \* 3)|signin_rate_limiter = LockoutRateLimiter(fail_limit=5, fail_window=3600, lockout_seconds=86400)|' /app/backend/open_webui/routers/auths.py
+        grep -q '^from open_webui.utils.lockout_rate_limit import LockoutRateLimiter$' /app/backend/open_webui/routers/auths.py || { echo "FATAL: LockoutRateLimiter import patch missed — upstream auths.py drifted" >&2; exit 1; }
+        grep -q 'signin_rate_limiter = LockoutRateLimiter(' /app/backend/open_webui/routers/auths.py || { echo "FATAL: LockoutRateLimiter instantiation patch missed — upstream auths.py drifted" >&2; exit 1; }
+        # Restrict admin role assignment through user management without affecting signup.
+        sed -i "/^async def add_user(/,/^async def [a-z]/ s|^    if not validate_email_format(form_data.email.lower()):\$|    from open_webui.utils.admin_role_guard import assert_not_admin\n    assert_not_admin(form_data.role, action=\"add_user\")\n    if not validate_email_format(form_data.email.lower()):|" /app/backend/open_webui/routers/auths.py
+        sed -i 's|^    # Prevent modification of the primary admin user by other admins$|    from open_webui.utils.admin_role_guard import assert_not_admin\n    assert_not_admin(form_data.role, action="update_user")\n    # Prevent modification of the primary admin user by other admins|' /app/backend/open_webui/routers/users.py
+        grep -q 'assert_not_admin(form_data.role, action="add_user")' /app/backend/open_webui/routers/auths.py || { echo "FATAL: admin_role_guard patch missed in auths.py — upstream add_user drifted" >&2; exit 1; }
+        grep -q 'assert_not_admin(form_data.role, action="update_user")' /app/backend/open_webui/routers/users.py || { echo "FATAL: admin_role_guard patch missed in users.py — upstream update_user_by_id drifted" >&2; exit 1; }
+        # Honor the chat Web Search toggle in all tool-calling modes.
+        sed -i "/if 'web_search' in features and features\['web_search'\] and await Config.get('web.search.enable'):/,/form_data = await chat_web_search_handler(request, form_data, extra_params, user)\$/ { /# Skip forced RAG web search when native FC is enabled/d; /if metadata.get('params', {}).get('function_calling') == 'legacy':/d; s|^                    form_data = await chat_web_search_handler|                form_data = await chat_web_search_handler|; }" /app/backend/open_webui/utils/middleware.py
+        grep -q "if 'web_search' in features and features\['web_search'\] and await Config.get('web.search.enable'):" /app/backend/open_webui/utils/middleware.py || { echo "FATAL: web_search block anchor missing — upstream middleware.py drifted" >&2; exit 1; }
+        grep -q "^                form_data = await chat_web_search_handler(request, form_data, extra_params, user)\$" /app/backend/open_webui/utils/middleware.py || { echo "FATAL: forced web_search patch missed — upstream middleware.py drifted" >&2; exit 1; }
+        # Make the separate search tool opt-in to avoid duplicate searches.
+        sed -i "s|^        builtin_functions.extend(\[search_web, fetch_url\])\$|        builtin_functions.append(fetch_url)\n        if model.get('info', {}).get('meta', {}).get('builtinTools', {}).get('search_web', False):\n            builtin_functions.append(search_web)|" /app/backend/open_webui/utils/tools.py
+        grep -q "builtinTools', {}).get('search_web', False)" /app/backend/open_webui/utils/tools.py || { echo "FATAL: search_web split patch missed — upstream tools.py drifted" >&2; exit 1; }
+        # Keep partial search results when some queries fail.
+        sed -i "s|^        search_results = await asyncio.gather(\*search_tasks)\$|        search_results = await asyncio.gather(*search_tasks, return_exceptions=True)\n        _failed = [r for r in search_results if isinstance(r, Exception)]\n        if _failed:\n            log.error('Web search batch: %d/%d queries failed; partial results kept: %r', len(_failed), len(search_results), _failed[:2])\n            search_results = [r for r in search_results if not isinstance(r, Exception)]|" /app/backend/open_webui/routers/retrieval.py
+        grep -q 'asyncio.gather(\*search_tasks, return_exceptions=True)' /app/backend/open_webui/routers/retrieval.py || { echo "FATAL: process_web_search gather patch missed — upstream retrieval.py drifted" >&2; exit 1; }
+        # Include page URLs so citations can link to their sources.
+        sed -i "s|^                + (f' name=\"{src_name}\"' if src_name else '')\$|                + (f' name=\"{src_name}\"' if src_name else '')\n                + (f' url=\"{source_id}\"' if str(source_id).startswith('http') else '')|" /app/backend/open_webui/utils/middleware.py
+        grep -q 'url="{source_id}"' /app/backend/open_webui/utils/middleware.py || { echo "FATAL: source URL attribute patch missed — middleware.py get_source_context drifted" >&2; exit 1; }
+        python -m py_compile /app/backend/open_webui/utils/middleware.py || { echo "FATAL: middleware.py does not compile after source URL patch" >&2; exit 1; }
+        exec bash start.sh
+    volumes:
+      - open_webui_data:/app/backend/data
+      - ./openwebui/patches/lockout_rate_limit.py:/app/backend/open_webui/utils/lockout_rate_limit.py:ro
+      - ./openwebui/patches/admin_role_guard.py:/app/backend/open_webui/utils/admin_role_guard.py:ro
+
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+        compress: "true"
+
+  caddy:
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
+    image: alka-homelab/caddy:rate-limit
+    container_name: alka-homelab-caddy
+    ports:
+      - "80:80" # LAN and tunnel entry point.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./caddy/Caddyfile.stack:/etc/caddy/Caddyfile:ro
+    environment:
+      # Required X-Homelab header value for both MCP routes.
+      HOMELAB_HEADER_VALUE: ${HOMELAB_HEADER_VALUE:?Set HOMELAB_HEADER_VALUE in .env}
+    depends_on:
+      fastapi:
+        condition: service_started
+      open-webui:
+        condition: service_started
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+        compress: "true"
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-homelab}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+        compress: "true"
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    # Keep Redis on the internal network.
+    volumes:
+      - redis_data:/data
+    # Persist lockouts across restarts; allow eviction only for expiring keys.
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--appendfsync"
+      - "everysec"
+      - "--maxmemory"
+      - "256mb"
+      - "--maxmemory-policy"
+      - "volatile-ttl"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "3m"
+        max-file: "3"
+        compress: "true"
+
+  searxng:
+    # Pin the rolling release for repeatable deployments.
+    image: searxng/searxng:2026.11.20-1ebea4a07
+    container_name: alka-homelab-searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - ./searxng/limiter.toml:/etc/searxng/limiter.toml:ro
+      - searxng-data:/etc/searxng
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8080
+      - SEARXNG_SECRET_KEY=${SEARXNG_SECRET_KEY}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+        compress: "true"
+
+# Avoid overlap with other Docker, LAN, and VPN networks.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
+
+volumes:
+  postgres_data:
+  open_webui_data:
+  searxng-data:
+  redis_data:

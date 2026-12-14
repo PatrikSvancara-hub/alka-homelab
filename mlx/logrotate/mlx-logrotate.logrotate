@@ -1,0 +1,14 @@
+# launchd appends the logrotate job's stdout and stderr to this file.
+# Rotate the job's own log at 10 MB and keep up to 12 rotations with a 60-day age limit.
+# copytruncate lets the job keep writing to the open file. Writes between
+# the copy and truncation can be lost.
+"${HOME}/Library/Logs/alka-homelab/logrotate.log" {
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    maxage 60
+    rotate 12
+    size 10M
+}

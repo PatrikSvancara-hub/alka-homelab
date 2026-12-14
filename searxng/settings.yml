@@ -1,0 +1,121 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - yandex
+      - duckduckgo
+      - yahoo
+      - startpage
+      - github
+      - stackexchange
+      - pypi
+
+general:
+  debug: false
+  instance_name: "Alka-Homelab Web Search"
+  privacypolicy_url: false
+  contact_url: false
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "auto"
+  languages:
+    - "all"
+    - "en"
+    - "sk"
+    - "cs"
+    - "de"
+  formats:
+    - json
+  results_on_http_errors:
+    false
+  ignore_query_parameters:
+    true
+  categories_as_tabs: true
+
+server:
+  port: 8080
+  bind_address: "0.0.0.0"
+  secret_key: "${SEARXNG_SECRET_KEY}"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  http_protocol_version: "1.1"
+
+ui:
+  static_use_hash: true
+  default_locale: "en"
+  query_in_title: false
+  infinite_scroll: false
+  center_alignment: false
+  default_theme: simple
+  simple_style: dark
+
+engines:
+
+  - name: yandex
+    engine: yandex
+    categories: [general]
+    shortcut: yx
+    disabled: false
+    timeout: 5.0
+    retries: 1
+
+  - name: duckduckgo
+    engine: duckduckgo
+    categories: [general]
+    shortcut: ddg
+    disabled: false
+    inactive: false
+    timeout: 6.0
+    retries: 1
+
+  - name: yahoo
+    engine: yahoo
+    categories: [general]
+    shortcut: yh
+    disabled: false
+    inactive: false
+    timeout: 6.0
+    retries: 1
+
+  - name: startpage
+    engine: startpage
+    categories: [general]
+    shortcut: sp
+    disabled: false
+    inactive: false
+    timeout: 6.0
+    retries: 1
+
+  - name: github
+    engine: github
+    categories: [it]
+    shortcut: gh
+    timeout: 6.0
+    retries: 2
+
+  - name: stackexchange
+    engine: stackexchange
+    categories: [it]
+    shortcut: se
+    timeout: 6.0
+    retries: 2
+
+  - name: pypi
+    engine: pypi
+    categories: [it]
+    shortcut: pypi
+    timeout: 6.0
+    retries: 2
+
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 15.0
+  useragent_suffix: ""
+  pool_connections: 100
+  pool_maxsize: 20
+  enable_http2: true
+  useragent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  redirect_fallback: true

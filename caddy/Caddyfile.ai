@@ -1,0 +1,152 @@
+{
+	admin off
+	order rate_limit before basic_auth
+	log {
+		output stdout
+		format filter {
+			wrap console
+			fields {
+				request>headers delete
+			}
+		}
+		level INFO
+	}
+	servers {
+		trusted_proxies static 127.0.0.1/32
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+		timeouts {
+			read_header 15s
+		}
+	}
+}
+
+(mlx_reverse_proxy) {
+	request_body {
+		max_size 48MB
+	}
+	reverse_proxy host.docker.internal:1235 {
+		flush_interval -1
+		header_up Host localhost
+		request_buffers 8MB
+		transport http {
+			dial_timeout 10s
+			keepalive 45s
+			keepalive_interval 15s
+			read_timeout 3h
+			response_header_timeout 3h
+		}
+	}
+}
+
+:80 {
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+			}
+		}
+	}
+
+	rate_limit {
+		zone llm_flood {
+			match {
+				header Cf-Connecting-Ip *
+				path /llm/mlx/v1/*
+			}
+			key {client_ip}
+			events 180
+			window 1m
+		}
+
+		zone stt_lan_flood {
+			match {
+				not header Cf-Connecting-Ip *
+				path /stt/v1/*
+			}
+			key {client_ip}
+			events 60
+			window 1m
+		}
+		zone tts_lan_flood {
+			match {
+				not header Cf-Connecting-Ip *
+				path /tts/v1/*
+			}
+			key {client_ip}
+			events 120
+			window 1m
+		}
+	}
+
+	request_header X-Forwarded-For {client_ip}
+
+	@public_ip {
+		not remote_ip 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8
+	}
+	respond @public_ip "Forbidden" 403
+
+	@blocked_on_tunnel {
+		header Cf-Connecting-Ip *
+		path /api/v1/auths/signup /api/v1/auths/ldap /stt/* /tts/*
+	}
+	handle @blocked_on_tunnel {
+		respond "Not Found" 404
+	}
+
+	@mlx_v1_openai_prod {
+		path /llm/mlx/v1/chat/completions
+		path /llm/mlx/v1/completions
+		path /llm/mlx/v1/responses
+		path /llm/mlx/v1/embeddings
+		path /llm/mlx/v1/images/generations
+		path /llm/mlx/v1/video/generations
+		path /llm/mlx/v1/models
+		path /llm/mlx/v1/models/*
+		header Cf-Connecting-Ip *
+	}
+	handle @mlx_v1_openai_prod {
+		uri strip_prefix /llm/mlx
+		import mlx_reverse_proxy
+	}
+	@mlx_v1_openai_lan {
+		not header Cf-Connecting-Ip *
+		path /llm/mlx/v1/chat/completions
+		path /llm/mlx/v1/completions
+		path /llm/mlx/v1/responses
+		path /llm/mlx/v1/embeddings
+		path /llm/mlx/v1/images/generations
+		path /llm/mlx/v1/video/generations
+		path /llm/mlx/v1/models
+		path /llm/mlx/v1/models/*
+	}
+	handle @mlx_v1_openai_lan {
+		uri strip_prefix /llm/mlx
+		import mlx_reverse_proxy
+	}
+
+	@stt_lan {
+		not header Cf-Connecting-Ip *
+		path /stt/v1/*
+	}
+	handle @stt_lan {
+		uri strip_prefix /stt
+		reverse_proxy host.docker.internal:50060 {
+			flush_interval -1
+		}
+	}
+	@tts_lan {
+		not header Cf-Connecting-Ip *
+		path /tts/v1/*
+	}
+	handle @tts_lan {
+		uri strip_prefix /tts
+		reverse_proxy host.docker.internal:50062 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond "Not Found" 404
+	}
+}
